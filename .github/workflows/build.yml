@@ -26,4 +26,3 @@ jobs:
       with:
         name: Aether-Tracker-APK
         path: app/build/outputs/apk/debug/app-debug.apk
-        Add build workflow
