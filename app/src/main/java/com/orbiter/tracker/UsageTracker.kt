@@ -3,12 +3,16 @@ package com.aether.tracker
 import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.drawable.BitmapDrawable
+import androidx.core.content.ContextCompat
 import java.util.Calendar
 
 data class AppUsage(
     val packageName: String,
     val appName: String,
-    val timeInForeground: Long
+    val timeInForeground: Long,
+    val icon: Bitmap?
 )
 
 fun getTodayUsageStats(context: Context): Pair<Long, List<AppUsage>> {
@@ -33,19 +37,23 @@ fun getTodayUsageStats(context: Context): Pair<Long, List<AppUsage>> {
         for (usageStats in stats) {
             if (usageStats.totalTimeInForeground > 0) {
                 totalTime += usageStats.totalTimeInForeground
-                val appName = try {
+                try {
                     val appInfo = pm.getApplicationInfo(usageStats.packageName, 0)
-                    pm.getApplicationLabel(appInfo).toString()
+                    val appName = pm.getApplicationLabel(appInfo).toString()
+                    
+                    // Get App Icon
+                    val iconDrawable = pm.getApplicationIcon(usageStats.packageName)
+                    val iconBitmap = (iconDrawable as? BitmapDrawable)?.bitmap
+                        ?: Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888) // Fallback
+
+                    appList.add(AppUsage(usageStats.packageName, appName, usageStats.totalTimeInForeground, iconBitmap))
                 } catch (e: PackageManager.NameNotFoundException) {
-                    usageStats.packageName
+                    // Skip apps that can't be found
                 }
-                appList.add(AppUsage(usageStats.packageName, appName, usageStats.totalTimeInForeground))
             }
         }
     }
-    
-    // Sort by most used
-    return Pair(totalTime, appList.sortedByDescending { it.timeInForeground }.take(5))
+    return Pair(totalTime, appList.sortedByDescending { it.timeInForeground }.take(6))
 }
 
 fun formatTime(millis: Long): String {
