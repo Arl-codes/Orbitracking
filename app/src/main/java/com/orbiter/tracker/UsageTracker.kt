@@ -2,25 +2,50 @@ package com.aether.tracker
 
 import android.app.usage.UsageStatsManager
 import android.content.Context
+import android.content.pm.PackageManager
 import java.util.Calendar
 
-fun getTodayUsageTime(context: Context): Long {
-    val usageStatsManager = context.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
-    val calendar = Calendar.getInstance()
-    calendar.set(Calendar.HOUR_OF_DAY, 0)
-    calendar.set(Calendar.MINUTE, 0)
-    calendar.set(Calendar.SECOND, 0)
-    val startTime = calendar.timeInMillis
-    val endTime = System.currentTimeMillis()
+data class AppUsage(
+    val packageName: String,
+    val appName: String,
+    val timeInForeground: Long
+)
 
-    val stats = usageStatsManager.queryUsageStats(UsageStatsManager.INTERVAL_DAILY, startTime, endTime)
+fun getTodayUsageStats(context: Context): Pair<Long, List<AppUsage>> {
+    val usageStatsManager = context.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
+    val pm = context.packageManager
+    val calendar = Calendar.getInstance().apply {
+        set(Calendar.HOUR_OF_DAY, 0)
+        set(Calendar.MINUTE, 0)
+        set(Calendar.SECOND, 0)
+    }
+    
+    val stats = usageStatsManager.queryUsageStats(
+        UsageStatsManager.INTERVAL_DAILY,
+        calendar.timeInMillis,
+        System.currentTimeMillis()
+    )
+
     var totalTime = 0L
+    val appList = mutableListOf<AppUsage>()
+
     if (stats != null) {
         for (usageStats in stats) {
-            totalTime += usageStats.totalTimeInForeground
+            if (usageStats.totalTimeInForeground > 0) {
+                totalTime += usageStats.totalTimeInForeground
+                val appName = try {
+                    val appInfo = pm.getApplicationInfo(usageStats.packageName, 0)
+                    pm.getApplicationLabel(appInfo).toString()
+                } catch (e: PackageManager.NameNotFoundException) {
+                    usageStats.packageName
+                }
+                appList.add(AppUsage(usageStats.packageName, appName, usageStats.totalTimeInForeground))
+            }
         }
     }
-    return totalTime
+    
+    // Sort by most used
+    return Pair(totalTime, appList.sortedByDescending { it.timeInForeground }.take(5))
 }
 
 fun formatTime(millis: Long): String {
