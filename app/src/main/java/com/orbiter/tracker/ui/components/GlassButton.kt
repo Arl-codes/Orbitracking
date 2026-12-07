@@ -4,13 +4,13 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.ripple
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.ripple.rememberRipple
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -35,11 +35,13 @@ fun GlassButton(
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
 
-    // Spring animation for the "liquid" touch feel
     val scale by animateFloatAsState(
         targetValue = if (isPressed) 0.85f else 1f,
-        animationSpec = spring(dampingRatio = 0.4f, stiffness = 500f),
-        label = "scale"
+        animationSpec = spring(
+            dampingRatio = 0.4f,
+            stiffness = 500f
+        ),
+        label = "GlassButtonScale"
     )
 
     Box(
@@ -53,7 +55,6 @@ fun GlassButton(
                 spotColor = Color.White
             )
             .clip(CircleShape)
-            // Liquid Glass Gradient
             .background(
                 Brush.linearGradient(
                     colors = listOf(
@@ -65,14 +66,16 @@ fun GlassButton(
             .border(
                 width = 1.dp,
                 brush = Brush.linearGradient(
-                    colors = listOf(Color.White.copy(alpha = 0.8f), Color.Transparent)
+                    colors = listOf(
+                        Color.White.copy(alpha = 0.8f),
+                        Color.Transparent
+                    )
                 ),
                 shape = CircleShape
             )
-            .selectable(
-                selected = isPressed,
+            .clickable(
                 interactionSource = interactionSource,
-                indication = ripple(
+                indication = rememberRipple(
                     bounded = true,
                     color = Color.White.copy(alpha = 0.3f)
                 ),
